@@ -9,13 +9,13 @@ from datetime import date, timedelta, datetime
 from airflow.providers.amazon.aws.hooks.s3 import S3Hook
 from sqlalchemy.util import timezone
 from airflow.operators.python import get_current_context
-
+import pandas as pd
 
 OWNER = 'A. Cherepanov'
 DAG_ID = 'raw_from_kafka_to_s3'
 
 LAYER = 'raw'
-SOURCE = 'kafka'
+SOURCE = 'kafka2'
 
 
 
@@ -37,8 +37,7 @@ args = {
     'retry_delay': pendulum.duration(hours=1)
 }
 
-
-parsed_messages=[]
+parsed_messages=pd.DataFrame()
 
 def process_and_upload_to_s3(messages, **context):
     """
@@ -49,8 +48,8 @@ def process_and_upload_to_s3(messages, **context):
         return
 
     # Extract string values from the Kafka messages
-    message = messages.value().decode('utf-8')
-    parsed_messages.append(message)
+    message = pd.DataFrame(messages.value().decode('utf-8'))
+    parsed_messages=pd.concat(message)
 
     context = get_current_context()
     start_date = context['data_interval_start'].format('YYYY-MM-DD')
@@ -61,12 +60,14 @@ def process_and_upload_to_s3(messages, **context):
     s3 = S3Hook(
         aws_conn_id="minio_s3"
     )
-    s3.load_string(
-        string_data=json.dumps(parsed_messages),
+    s3.load_file_obj(
+        file_obj=parsed_messages.to_parquet("parsed_messages.parquet.gzip", compression="gzip"),
         key=file_key,
-        bucket_name='kafka3',
+        bucket_name='kafka2',
         replace=True
     )
+
+
 
 with DAG(
     dag_id=DAG_ID,
@@ -82,6 +83,8 @@ with DAG(
         topics=['earthquakes'],
         apply_function=process_and_upload_to_s3,
         commit_cadence='end_of_batch',
-        max_messages=1000,
-        max_batch_size=100,
+        max_messages=100000,
+        max_batch_size=1000,
     )
+
+
