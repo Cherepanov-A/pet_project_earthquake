@@ -156,6 +156,7 @@ def get_and_transfer_raw_data_to_ods_pg(**context):
         """,
     )
 
+
     con.close()
     logging.info(f"✅ Download for date success: {start_date}")
 

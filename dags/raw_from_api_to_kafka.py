@@ -28,6 +28,7 @@ args = {
 }
 
 
+
 def get_and_transfer_api_data_to_kafka():
     context = get_current_context()
     start_date = context['data_interval_start'].format('YYYY-MM-DD')

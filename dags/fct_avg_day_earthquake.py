@@ -28,6 +28,7 @@ args = {
     "retry_delay": pendulum.duration(hours=1),
 }
 
+
 with DAG(
         dag_id=DAG_ID,
         schedule_interval="0 5 * * *",

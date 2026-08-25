@@ -67,8 +67,6 @@ def process_and_upload_to_s3(messages, **context):
         replace=True
     )
 
-
-
 with DAG(
     dag_id=DAG_ID,
     default_args=args,
